@@ -1,6 +1,6 @@
 [package]
 name = "star-wasm"
-version = "0.2.2"
+version = "0.2.3"
 authors = ["Rémi Berson <remi@brave.com>"]
 description = "WASM bindings for the STAR protocol"
 repository = "https://github.com/brave/sta-rs"
