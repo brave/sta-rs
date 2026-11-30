@@ -2,10 +2,8 @@ use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::fmt;
 
-use rand::distributions::Distribution;
+use rand_distr::{Distribution, Zipf};
 use rayon::prelude::*;
-
-use zipf::ZipfDistribution;
 
 use sta_rs::*;
 
@@ -13,8 +11,8 @@ use sta_rs::*;
 // Zipf power-law distribution with `n` corresponding to the number
 // of potential elements, and `s` the exponent.
 pub fn measurement_zipf(n: usize, s: f64) -> SingleMeasurement {
-  let mut rng = rand::thread_rng();
-  let zipf = ZipfDistribution::new(n, s).unwrap();
+  let mut rng = rand::rng();
+  let zipf = Zipf::new(n as f64, s).unwrap();
   let sample = zipf.sample(&mut rng).to_le_bytes();
   let extended = sample.to_vec();
   // essentially we compute a hash here so that we can simulate

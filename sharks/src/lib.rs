@@ -77,7 +77,7 @@ impl Sharks {
   /// let shares: Vec<Share> = dealer.take(3).collect();
   #[cfg(feature = "std")]
   pub fn dealer(&self, secret: &[u8]) -> Result<Evaluator, &str> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     self.dealer_rng(secret, &mut rng)
   }
 
@@ -231,7 +231,7 @@ mod tests {
   #[cfg(feature = "std")]
   fn integration_random() {
     let sharks = Sharks(40);
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut input = Vec::new();
     input.extend(fp_one_repr());
     input.extend(fp_two_repr());

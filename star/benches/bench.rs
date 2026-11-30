@@ -2,7 +2,6 @@ use core::iter;
 use criterion::{
   criterion_group, criterion_main, Criterion, PlotConfiguration,
 };
-use rand::Rng;
 
 #[cfg(feature = "star2")]
 use ppoprf::ppoprf::Server as PPOPRFServer;
@@ -56,7 +55,7 @@ fn benchmark_client_triple_generation(c: &mut Criterion) {
   });
 
   c.bench_function("Client generate triple (local, aux)", |b| {
-    let random_bytes = rand::thread_rng().gen::<[u8; 32]>();
+    let random_bytes = rand::random::<[u8; 32]>();
     let mg = client_zipf(10000, 1.03, 2, b"t");
     let mut rnd = [0u8; 32];
     mg.sample_local_randomness(&mut rnd);
@@ -68,7 +67,7 @@ fn benchmark_client_triple_generation(c: &mut Criterion) {
 
   #[cfg(feature = "star2")]
   c.bench_function("Client generate triple (ppoprf, aux)", |b| {
-    let random_bytes = rand::thread_rng().gen::<[u8; 32]>();
+    let random_bytes = rand::random::<[u8; 32]>();
     let mg = client_zipf(10000, 1.03, 2, b"t");
     let ppoprf_server = PPOPRFServer::new(&[b"t".to_vec()]);
     let mut rnd = [0u8; 32];
@@ -157,7 +156,7 @@ fn get_messages(params: &Params, epoch: &str) -> Vec<Message> {
 
 fn get_aux_data(do_it: bool) -> Option<AssociatedData> {
   if do_it {
-    return Some(AssociatedData::new(&rand::thread_rng().gen::<[u8; 8]>()));
+    return Some(AssociatedData::new(&rand::random::<[u8; 8]>()));
   }
   None
 }

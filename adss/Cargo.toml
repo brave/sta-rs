@@ -12,8 +12,7 @@ edition = "2018"
 
 [dependencies]
 strobe-rs = "0.10.0"
-rand = "0.8.5"
-rand_core = "0.6.4"
+rand = "0.10"
 zeroize = "1.5.5"
 
 [dependencies.star-sharks]
