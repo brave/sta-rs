@@ -1,7 +1,8 @@
 use criterion::{criterion_group, criterion_main, Criterion};
 
 use curve25519_dalek::ristretto::RistrettoPoint;
-use rand::{rngs::OsRng, Rng};
+use rand::rand_core::UnwrapErr;
+use rand::{rngs::SysRng, Rng};
 
 use ppoprf::ggm::GGM;
 use ppoprf::ppoprf::{Client, Point, Server};
@@ -96,7 +97,7 @@ fn benchmark_server(c: &mut Criterion) {
 
   c.bench_function("Server eval", |b| {
     let server = Server::new(mds.clone()).unwrap();
-    let point = Point::from(RistrettoPoint::random(&mut OsRng));
+    let point = Point::from(RistrettoPoint::random(&mut UnwrapErr(SysRng)));
     b.iter(|| {
       server.eval(&point, 0, false).unwrap();
     })
@@ -104,7 +105,7 @@ fn benchmark_server(c: &mut Criterion) {
 
   c.bench_function("Server verifiable eval", |b| {
     let server = Server::new(mds.clone()).unwrap();
-    let point = Point::from(RistrettoPoint::random(&mut OsRng));
+    let point = Point::from(RistrettoPoint::random(&mut UnwrapErr(SysRng)));
     b.iter(|| {
       server.eval(&point, 0, true).unwrap();
     })
@@ -114,7 +115,7 @@ fn benchmark_server(c: &mut Criterion) {
 fn benchmark_client(c: &mut Criterion) {
   let mds: Vec<u8> = (0..=7).collect();
   let mut input = [0u8; 32];
-  OsRng.fill(&mut input);
+  UnwrapErr(SysRng).fill_bytes(&mut input);
   let server = Server::new(mds.clone()).unwrap();
 
   c.bench_function("Client blind", |b| {
@@ -139,7 +140,7 @@ fn benchmark_client(c: &mut Criterion) {
   });
 
   c.bench_function("Client finalize", |b| {
-    let random_point = RistrettoPoint::random(&mut OsRng);
+    let random_point = RistrettoPoint::random(&mut UnwrapErr(SysRng));
     b.iter(|| {
       Client::finalize(
         input.as_ref(),

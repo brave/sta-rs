@@ -5,10 +5,13 @@
 //! description of the Adept Secret Sharing framework is provided in
 //! the paper by [Bellare et al.](https://eprint.iacr.org/2020/800).
 
-use star_sharks::Sharks;
 use std::convert::{TryFrom, TryInto};
 use std::error::Error;
 use std::fmt;
+
+use rand::rand_core::UnwrapErr;
+use rand::rngs::SysRng;
+use star_sharks::Sharks;
 use strobe_rs::{SecParam, Strobe};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -258,7 +261,7 @@ impl Commune {
     let mut K_vec: Vec<u8> = K.to_vec();
     K_vec.extend(vec![0u8; 16]);
     let polys = Sharks::from(self.A.clone()).dealer_rng(&K_vec, &mut L)?;
-    let S = polys.gen(&mut rand::rngs::OsRng);
+    let S = polys.gen(&mut UnwrapErr(SysRng));
     Ok(Share {
       A: self.A.clone(),
       S,

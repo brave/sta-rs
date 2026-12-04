@@ -13,7 +13,8 @@
 
 use base64::{engine::Engine as _, prelude::BASE64_STANDARD};
 use curve25519_dalek::traits::Identity;
-use rand::{rngs::OsRng, Rng};
+use rand::rand_core::UnwrapErr;
+use rand::{rngs::SysRng, Rng};
 
 use curve25519_dalek::constants::RISTRETTO_BASEPOINT_POINT;
 use curve25519_dalek::ristretto::{CompressedRistretto, RistrettoPoint};
@@ -52,7 +53,7 @@ impl ProofDLEQ {
   ) -> Self {
     let (m, z) = ProofDLEQ::compute_composites(Some(*key), public_value, p, q);
 
-    let r = RistrettoScalar::random(&mut OsRng);
+    let r = RistrettoScalar::random(&mut UnwrapErr(SysRng));
     let t2 = r * RISTRETTO_BASEPOINT_POINT;
     let t3 = r * m;
 
@@ -323,7 +324,7 @@ pub struct Server {
 }
 impl Server {
   pub fn new(mds: Vec<u8>) -> Result<Self, PPRFError> {
-    let oprf_key = RistrettoScalar::random(&mut OsRng);
+    let oprf_key = RistrettoScalar::random(&mut UnwrapErr(SysRng));
     let mut md_pks = BTreeMap::new();
     let pprf = GGM::setup();
     for &md in mds.iter() {
@@ -408,7 +409,7 @@ impl Client {
     let mut hashed_input = [0u8; 64];
     strobe_hash(input, "ppoprf_derive_client_input", &mut hashed_input);
     let point = RistrettoPoint::from_uniform_bytes(&hashed_input);
-    let r = RistrettoScalar::random(&mut OsRng);
+    let r = RistrettoScalar::random(&mut UnwrapErr(SysRng));
     (Point((r * point).compress()), CurveScalar::from(r))
   }
 
@@ -462,7 +463,7 @@ fn strobe_hash(input: &[u8], label: &str, out: &mut [u8]) {
   let mut t = Strobe::new(label.as_bytes(), SecParam::B128);
   t.key(input, false);
   let mut rng: StrobeRng = t.into();
-  rng.fill(out);
+  rng.fill_bytes(out);
 }
 
 #[cfg(test)]

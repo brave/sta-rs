@@ -498,5 +498,5 @@ pub fn strobe_digest(key: &[u8], ad: &[&[u8]], label: &str, out: &mut [u8]) {
     t.ad(x, false);
   }
   let mut rng: StrobeRng = t.into();
-  rng.fill(out);
+  rng.fill_bytes(out);
 }

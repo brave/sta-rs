@@ -1,12 +1,14 @@
-/// RngCore impl for the Strobe hash
+/// Rng impl for the Strobe hash
 ///
 /// FIXME: This should be submitted upstream as a feature-gated
 /// extension. Failing that, publish as a separate helper crate
 /// to avoid this code duplication.
-use rand_core::{CryptoRng, RngCore};
+use core::convert::Infallible;
+use rand::rand_core::utils::next_word_via_fill;
+use rand::{TryCryptoRng, TryRng};
 use strobe_rs::Strobe;
 
-/// StrobeRng implements the RngCore trait by using STROBE as an entropy pool
+/// StrobeRng implements the Rng trait by using STROBE as an entropy pool
 pub struct StrobeRng {
   strobe: Strobe,
 }
@@ -17,28 +19,23 @@ impl From<Strobe> for StrobeRng {
   }
 }
 
-impl RngCore for StrobeRng {
-  fn next_u32(&mut self) -> u32 {
-    rand_core::impls::next_u32_via_fill(self)
+impl TryRng for StrobeRng {
+  type Error = Infallible;
+
+  fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+    next_word_via_fill(self)
   }
 
-  fn next_u64(&mut self) -> u64 {
-    rand_core::impls::next_u64_via_fill(self)
+  fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+    next_word_via_fill(self)
   }
 
-  fn fill_bytes(&mut self, dest: &mut [u8]) {
+  fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
     let dest_len = (dest.len() as u32).to_le_bytes();
     self.strobe.meta_ad(&dest_len, false);
     self.strobe.prf(dest, false);
-  }
-
-  fn try_fill_bytes(
-    &mut self,
-    dest: &mut [u8],
-  ) -> Result<(), rand_core::Error> {
-    self.fill_bytes(dest);
     Ok(())
   }
 }
 
-impl CryptoRng for StrobeRng {}
+impl TryCryptoRng for StrobeRng {}
