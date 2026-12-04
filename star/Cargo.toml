@@ -18,7 +18,7 @@ rand = "0.10"
 zeroize = "1.5.5"
 
 [dev-dependencies]
-criterion = "0.5.1"
+criterion = "0.8.0"
 star-test-utils = { path = "./test-utils" }
 
 [features]
