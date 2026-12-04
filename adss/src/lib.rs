@@ -72,11 +72,12 @@ pub fn load_bytes(bytes: &[u8]) -> Option<&[u8]> {
   }
 
   let len: u32 = load_u32(&bytes[..4])?;
-  if bytes.len() < (4 + len) as usize {
+  let end = 4usize.checked_add(len as usize)?;
+  if bytes.len() < end {
     return None;
   }
 
-  Some(&bytes[4..4 + len as usize])
+  Some(&bytes[4..end])
 }
 
 /// An `AccessStructure` defines how a message is to be split among multiple parties
@@ -173,6 +174,10 @@ impl Share {
   }
 
   pub fn from_bytes(bytes: &[u8]) -> Option<Share> {
+    if bytes.len() < ACCESS_STRUCTURE_LENGTH {
+      return None;
+    }
+
     let mut slice = bytes;
 
     // A: AccessStructure
@@ -304,6 +309,9 @@ where
   let s = &(*shares.peek().ok_or("no shares passed")?).clone();
   let shares: Vec<star_sharks::Share> = shares.cloned().map(|s| s.S).collect();
   let key = Sharks::from(s.A.clone()).recover(&shares)?;
+  if key.len() < 16 {
+    return Err("Not enough key material recovered".into());
+  }
   let K = key[..16].to_vec();
 
   let mut key = Strobe::new(b"adss encrypt", SecParam::B128);
@@ -332,6 +340,7 @@ where
 
 #[cfg(test)]
 mod tests {
+  use core::convert::TryFrom;
   use core::iter;
 
   use crate::*;
@@ -361,6 +370,18 @@ mod tests {
   }
 
   #[test]
+  fn load_bytes_rejects_overflowing_length() {
+    let bytes = u32::MAX.to_le_bytes();
+    assert_eq!(load_bytes(&bytes), None);
+  }
+
+  #[test]
+  fn share_from_bytes_rejects_short_input() {
+    assert_eq!(Share::from_bytes(&[]), None);
+    assert_eq!(Share::from_bytes(&[0u8; ACCESS_STRUCTURE_LENGTH - 1]), None);
+  }
+
+  #[test]
   fn serialization_access_structure() {
     for i in &[0, 10, 100, u32::MAX] {
       let a = AccessStructure { threshold: *i };
@@ -386,6 +407,22 @@ mod tests {
       // Test shares that are erroneously truncated
       assert_eq!(Share::from_bytes(&s[..s.len() - 7]), None);
     }
+  }
+
+  #[test]
+  fn recover_rejects_share_without_y_coordinates() {
+    let mut x = [0u8; star_sharks::FIELD_ELEMENT_LEN];
+    x[0] = 1;
+    let share = Share {
+      A: AccessStructure { threshold: 1 },
+      S: star_sharks::Share::try_from(&x[..]).unwrap(),
+      C: Vec::new(),
+      D: Vec::new(),
+      J: [0u8; MAC_LENGTH],
+      T: (),
+    };
+
+    assert!(recover(&[share]).is_err());
   }
 
   #[test]
